@@ -6,7 +6,6 @@ import com.sregfenterprises.corruptchairman.data.ClubRepository
 import com.sregfenterprises.corruptchairman.model.Club
 import com.sregfenterprises.corruptchairman.model.FixtureGenerator
 import com.sregfenterprises.corruptchairman.model.Match
-import com.sregfenterprises.corruptchairman.model.CompetitionType
 import com.sregfenterprises.corruptchairman.calendar.GameCalendarManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,25 +58,31 @@ class FixturesViewModel(
     /**
      * Plays matches for the current calendar week.
      * Does NOT filter displayed fixtures by week — all upcoming are visible.
+     * Updates fixtures after advancing the week so UI is reactive.
      */
     fun advanceWeek() {
         viewModelScope.launch {
             val club = userClub ?: return@launch
-            val currentWeek = calendar.getCurrentWeek()
-            val allFixtures = repository.getFixturesForLeague(club.league)
 
-            val matchesThisWeek = allFixtures.filter { it.week == currentWeek && !it.played }
+            // 1️⃣ Advance the calendar first
+            calendar.advanceWeek()
+            val newWeek = calendar.getCurrentWeek()
+
+            // 2️⃣ Simulate matches for the previous week
+            val previousWeek = newWeek - 1
+            val allFixtures = repository.getFixturesForLeague(club.league)
+            val matchesThisWeek = allFixtures.filter { it.week == previousWeek && !it.played }
+
             if (matchesThisWeek.isNotEmpty()) {
                 val simulated = FixtureGenerator.simulateMatches(matchesThisWeek)
                 simulated.forEach { repository.updateMatch(it) }
             }
 
+            // 3️⃣ Update fixtures reactive flow
             val updated = repository.getFixturesForLeague(club.league)
             _fixtures.value = updated
                 .filter { it.homeClubName == club.name || it.awayClubName == club.name }
                 .sortedBy { it.date }
-
-            calendar.advanceWeek()
         }
     }
 

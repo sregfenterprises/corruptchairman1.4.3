@@ -27,6 +27,7 @@ import com.sregfenterprises.corruptchairman.ui.mainscreen.clubactivities.leaguet
 import com.sregfenterprises.corruptchairman.ui.mainscreen.chairmanactivities.ChairmanActivitiesScreen
 import com.sregfenterprises.corruptchairman.ui.mainscreen.chairmanactivities.ChairmanProfileScreen
 import com.sregfenterprises.corruptchairman.viewmodel.FixturesViewModel
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun MainScreen(
@@ -37,7 +38,7 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
 
-    // Fixtures ViewModel with calendar dependency
+    // Fixtures ViewModel
     val fixturesViewModel: FixturesViewModel = viewModel(
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -76,9 +77,7 @@ fun MainScreen(
         }
 
         composable("chairmanProfile") {
-            ChairmanProfileScreen(
-                onBack = { navController.popBackStack() }
-            )
+            ChairmanProfileScreen(onBack = { navController.popBackStack() })
         }
 
         composable("clubActivities") {
@@ -93,9 +92,7 @@ fun MainScreen(
         composable("league_selection") {
             LeagueSelectionScreen(
                 clubRepository = clubRepository,
-                onLeagueSelected = { league ->
-                    navController.navigate("league_table/$league")
-                },
+                onLeagueSelected = { league -> navController.navigate("league_table/$league") },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -131,6 +128,12 @@ private fun MainHomeContent(
 ) {
     val fixtures by fixturesViewModel.fixtures.collectAsState()
 
+    // Collect reactive date from calendar
+    val currentDate by calendar.currentDate.collectAsState()
+
+    // Format date nicely
+    val formatter = DateTimeFormatter.ofPattern("EEE dd.MM.yyyy")
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -141,10 +144,7 @@ private fun MainHomeContent(
 
         Spacer(Modifier.height(16.dp))
 
-        Text(
-            text = currentClub.name,
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Text(text = currentClub.name, style = MaterialTheme.typography.headlineMedium)
 
         Spacer(Modifier.height(8.dp))
 
@@ -168,15 +168,15 @@ private fun MainHomeContent(
 
         Spacer(Modifier.height(24.dp))
 
-        // ---- ADVANCE WEEK ----
+        // Advance week (updates reactive date internally)
         Button(
             onClick = { fixturesViewModel.advanceWeek() },
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Advance Week")
-        }
+        ) { Text("Advance Week") }
 
         Spacer(Modifier.height(12.dp))
-        Text("Current Week: ${calendar.getCurrentWeek()}")
+
+        // Display reactive in-game date
+        Text("Current Date: ${currentDate.format(formatter)}")
     }
 }
